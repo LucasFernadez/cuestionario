@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<meta name="robots" content="noindex,nofollow">
+<title>Cuéntanos tu trabajo</title>
+<style>
+:root{color-scheme:light dark;--f:#f6f7f9;--c:#fff;--t:#1b2430;--s:#5b6675;--b:#cfd6df;--a:#1f5fbf;--al:#e8f0fc;--av:#8a4b00}
+@media(prefers-color-scheme:dark){:root{--f:#12161c;--c:#1b212a;--t:#edf1f6;--s:#a5b0bf;--b:#3a4553;--a:#7db0ff;--al:#22334d;--av:#ffc37a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--f);color:var(--t);font:18px/1.5 system-ui,sans-serif}
+main{max-width:720px;margin:0 auto;padding:20px 16px 60px}
+header{display:flex;gap:12px;align-items:center;justify-content:space-between;color:var(--s);font-size:15px;flex-wrap:wrap}
+progress{width:100%;height:8px;accent-color:var(--a);margin:10px 0 24px}
+h1{font-size:27px;line-height:1.25;margin:0 0 8px}
+h1:focus{outline:none}
+.ayuda{color:var(--s);margin:0 0 18px}
+.ops{display:grid;gap:10px;margin-bottom:14px}
+.ops label{display:flex;gap:12px;align-items:center;padding:12px 14px;background:var(--c);border:1px solid var(--b);border-radius:10px;cursor:pointer}
+.ops label:has(:checked){border-color:var(--a);background:var(--al)}
+input[type=radio],input[type=checkbox]{width:20px;height:20px;flex:none;accent-color:var(--a)}
+textarea,input[type=text],select{width:100%;font:inherit;color:inherit;background:var(--c);border:1px solid var(--b);border-radius:10px;padding:12px}
+textarea{min-height:150px;resize:vertical}
+button{font:inherit;padding:11px 20px;border-radius:10px;border:1px solid var(--b);background:var(--c);color:inherit;cursor:pointer}
+button.p{background:var(--a);border-color:var(--a);color:var(--c);font-weight:600}
+:focus-visible{outline:3px solid var(--a);outline-offset:2px}
+.pie{display:flex;gap:10px;margin-top:24px;flex-wrap:wrap}
+.pie .p{margin-left:auto}
+.fila{background:var(--c);border:1px solid var(--b);border-radius:10px;padding:12px 14px;margin-bottom:10px;display:grid;gap:8px}
+.aviso{color:var(--av)}
+header select{width:auto;max-width:100%;padding:8px 10px;font-size:16px}
+@media(max-width:560px){main{padding:14px 14px 40px}h1{font-size:23px}ul{padding-left:20px}.pie button{flex:1 1 40%;min-height:50px;padding:10px}.pie .p{flex-basis:100%;margin:0}}
+</style>
+</head>
+<body><main id="m"></main>
+<script>
+// Cada pregunta: id, tipo, texto, ayuda. e:1 = imprescindible (sale en la versión rápida).
+// Tipos: corto, largo, una (elegir una), varias, tabla (una opción por fila)
+const T = (id, tipo, q, ayuda = '', x = {}) => ({ id, tipo, q, ayuda, ...x });
+const TAREAS = ['Contestar mensajes y correos', 'Citas, agenda y recordatorios', 'Hacer presupuestos', 'Hacer facturas', 'Perseguir cobros', 'Ordenar gastos y papeles para la gestoría', 'Pasar datos de un sitio a otro', 'Preparar informes o documentos', 'Preparar reuniones o visitas', 'Hacer seguimiento de clientes', 'Pedidos, compras o existencias', 'Horarios, turnos y vacaciones', 'Redes sociales, web o publicidad', 'Buscar información', 'Contratos, firmas y trámites'];
+const PROGRAMAS = ['WhatsApp', 'Correo', 'Calendario del móvil o del ordenador', 'Excel u hojas de cálculo', 'Word o documentos', 'Drive, OneDrive o Dropbox', 'Programa de facturación', 'Programa de reservas o citas', 'Programa propio de mi sector', 'Banca por internet', 'Redes sociales', 'Papel y libreta'];
+const FREC = ['Varias veces al día', 'Cada día', 'Cada semana', 'Cada mes', 'De vez en cuando'];
+
+const SECCIONES = [
+['Tú', () => [
+  T('nombre', 'corto', '¿Cómo te llamas?', 'Como quieres que te llame tu asistente.', { e: 1 }),
+  T('negocio', 'corto', '¿Cómo se llama tu negocio o empresa?', '', { e: 1 }),
+  T('papel', 'largo', '¿A qué te dedicas? Explícalo como a alguien que acabas de conocer.', 'Por ejemplo: «Llevo una tienda de bicis. Vendo, reparo y también hago los números».', { e: 1 }),
+  T('gusta', 'largo', '¿Qué parte de tu trabajo te gusta y no quieres dejar de hacer tú?', 'Eso no lo tocaremos.', { e: 1 }),
+  T('odia', 'largo', '¿Y qué parte dejarías de hacer mañana mismo?', '', { e: 1 }),
+  T('solo_yo', 'largo', '¿Qué cosas dependen solo de ti? Si faltas una semana, ¿qué se para?')]],
+['El negocio', () => [
+  T('servicios', 'largo', '¿Qué vendes o qué servicios das?', 'Una lista sencilla. Si tienes precios fijos, añádelos.', { e: 1 }),
+  T('clientes_tipo', 'largo', '¿Cómo son tus clientes y cómo llegan a ti?', 'Sin nombres. Por ejemplo: «Familias del barrio, casi todas por recomendación».'),
+  T('recorrido', 'largo', 'Cuenta el camino de un cliente, desde que te contacta hasta que paga.', 'Paso a paso: «Me escribe, le doy cita, viene, hago el presupuesto…».', { e: 1 }),
+  T('horario', 'corto', '¿Qué días y horas trabajáis?'),
+  T('temporadas', 'largo', '¿Hay épocas de mucho lío o fechas importantes en el año?'),
+  T('palabras', 'largo', '¿Usáis palabras propias que alguien de fuera no entendería?', 'Escribe la palabra y qué significa.')]],
+['Tu día a día', () => [
+  T('ayer', 'largo', 'Piensa en tu último día de trabajo. ¿Qué hiciste, desde que empezaste hasta que acabaste?', 'No hace falta que sea perfecto. Incluye las cosas pequeñas: mirar mensajes, buscar un papel, llamar a alguien.', { e: 1 }),
+  T('semana', 'largo', '¿Qué haces siempre un día concreto de la semana?', 'Por ejemplo: «Los lunes hago los pedidos».'),
+  T('mes', 'largo', '¿Qué toca cada mes o cada trimestre?', 'Facturas, impuestos, nóminas, cierres…'),
+  T('primero', 'largo', '¿Qué miras primero por la mañana? ¿Qué te gustaría encontrarte ya preparado?', '', { e: 1 }),
+  T('olvidos', 'largo', '¿Qué se te suele olvidar o se te escapa?', 'Piensa en la última vez que pasó y qué consecuencias tuvo.', { e: 1 }),
+  T('fuera', 'varias', '¿Cuándo acabas trabajando fuera de tu horario?', '', { op: ['Por la noche', 'Fines de semana', 'Vacaciones', 'Casi nunca'] }),
+  T('apuntar', 'varias', 'Cuando te acuerdas de algo, ¿dónde lo apuntas?', '', { op: ['En la cabeza', 'Papel o libreta', 'Notas del móvil', 'Me mando un mensaje', 'Calendario'] })]],
+['Tus tareas', r => [
+  T('tareas', 'varias', '¿Cuáles de estas cosas haces?', 'Marca todas las que hagas, aunque sea poco.', { e: 1, op: TAREAS }),
+  ...(marcadas(r, 'tareas').length ? [T('tareas_top', 'varias', '¿Cuáles te quitan más tiempo o energía?', 'Lo ideal son tres. Te preguntaremos los detalles solo de las que marques aquí.', { e: 1, op: marcadas(r, 'tareas'), sinOtro: 1 })] : []),
+  ...marcadas(r, 'tareas_top').filter(t => marcadas(r, 'tareas').includes(t)).flatMap(t => [
+    T(`t:${t}:pasos`, 'largo', `«${t}»: ¿cómo lo haces, paso a paso?`, 'Recuerda la última vez y cuéntala: qué abriste, qué miraste, qué escribiste y a quién se lo mandaste.', { e: 1 }),
+    T(`t:${t}:inicio`, 'largo', `«${t}»: ¿cómo sabes que toca hacerlo?`, 'Alguien te avisa, llega un mensaje, es un día fijo, te acuerdas tú…', { e: 1 }),
+    T(`t:${t}:frec`, 'una', `«${t}»: ¿cada cuánto lo haces?`, '', { e: 1, op: FREC }),
+    T(`t:${t}:tiempo`, 'una', `«${t}»: ¿cuánto tardas cada vez, más o menos?`, '', { e: 1, op: ['Menos de 5 minutos', 'Entre 5 y 30 minutos', 'Entre 30 minutos y 2 horas', 'Más de 2 horas'] }),
+    T(`t:${t}:datos`, 'largo', `«${t}»: ¿de dónde sacas la información que necesitas?`, 'Un programa, un papel, un chat, tu memoria, otra persona…'),
+    T(`t:${t}:bien`, 'largo', `«${t}»: ¿cómo sabes que está bien hecho? ¿Qué revisas?`),
+    T(`t:${t}:falla`, 'largo', `«${t}»: ¿qué suele salir mal o qué casos son raros?`, 'Por ejemplo: «Hay clientes que pagan a medias» o «a veces falta un dato».'),
+    T(`t:${t}:ideal`, 'largo', `«${t}»: si alguien te lo hiciera, ¿qué querrías recibir?`, 'Por ejemplo: «Todo preparado para que yo solo diga sí o no».')])]],
+['Tus programas', r => [
+  T('programas', 'varias', '¿Qué usas para trabajar?', '', { e: 1, op: PROGRAMAS }),
+  ...marcadas(r, 'programas').filter(p => p !== 'Papel y libreta').map(p => T(`p:${p}`, 'largo', `«${p}»: ¿cuál es exactamente y para qué lo usas?`, 'El nombre o la marca, y si lo abres en el móvil, en el ordenador o en los dos. No escribas contraseñas.', /^Programa/.test(p) ? { e: 1 } : {})),
+  T('repetir', 'largo', '¿Tienes que escribir lo mismo en dos sitios?', 'Por ejemplo: apuntar una cita en el calendario y también en una hoja.'),
+  T('cambiar', 'largo', '¿Hay algún programa que quieras dejar? ¿Y alguno que no se pueda tocar?'),
+  T('ordenador', 'varias', '¿Con qué trabajas?', '', { e: 1, op: ['Ordenador Windows', 'Ordenador Mac', 'iPhone', 'Móvil Android', 'Tableta'] })]],
+['Mensajes y clientes', () => [
+  T('canales', 'varias', '¿Por dónde te contactan los clientes?', '', { op: ['WhatsApp', 'Teléfono', 'Correo', 'En persona', 'Redes sociales', 'Web'] }),
+  T('volumen', 'una', '¿Cuántos mensajes de trabajo recibes al día, más o menos?', '', { op: ['Menos de 10', 'De 10 a 30', 'De 30 a 100', 'Más de 100'] }),
+  T('preguntas', 'largo', '¿Qué te preguntan siempre y qué contestas?', 'Escribe las tres o cuatro que más se repiten.', { e: 1 }),
+  T('ejemplo', 'largo', 'Escribe un mensaje como lo mandarías tú a un cliente.', 'Con tus palabras de siempre y un nombre inventado. Sirve para que el asistente escriba como tú.', { e: 1 }),
+  T('urgente', 'largo', '¿Qué mensajes son urgentes de verdad y cuáles pueden esperar?'),
+  T('quejas', 'largo', '¿Qué haces cuando alguien se queja o cancela a última hora?')]],
+['Dinero', () => [
+  T('facturas', 'largo', '¿Cómo haces las facturas y quién las hace?', 'Si no haces facturas, pasa a la siguiente.'),
+  T('cobros', 'varias', '¿Cómo te pagan?', '', { op: ['Efectivo', 'Tarjeta', 'Bizum', 'Transferencia', 'Recibo domiciliado', 'Bonos o cuotas'] }),
+  T('impagos', 'largo', '¿Cómo sabes quién te debe dinero y qué haces entonces?'),
+  T('gestoria', 'largo', '¿Qué le pasas a la gestoría, cuándo y de qué manera?'),
+  T('excepciones', 'largo', '¿Haces descuentos o tienes casos especiales? ¿Con qué criterio?', 'Sin nombres.')]],
+['Tu equipo', r => [
+  T('equipo', 'una', '¿Trabaja alguien contigo?', '', { e: 1, op: ['No, voy por mi cuenta', 'De 1 a 5 personas', 'De 6 a 20 personas', 'Más de 20 personas'] }),
+  ...(!r.equipo?.v?.[0] || r.equipo.v[0].startsWith('No') ? [] : [
+    T('funciones', 'largo', '¿Qué hace cada uno?', 'Por su función, sin nombres: «recepción», «taller»…', { e: 1 }),
+    T('coordinar', 'largo', '¿Cómo os pasáis la información?', 'Grupo de WhatsApp, reuniones, notas, de palabra…'),
+    T('ausencias', 'largo', 'Cuando alguien falta o se va de vacaciones, ¿cómo se pasa su trabajo?'),
+    T('verian', 'largo', '¿Qué puede ver el equipo y qué solo tú?'),
+    T('equipo_ia', 'largo', '¿Cómo crees que se tomarán que uses un asistente?')]),
+  T('externos', 'largo', '¿Con quién de fuera tratas a menudo?', 'Gestoría, proveedores, administración…')]],
+['Decisiones', () => [
+  T('permisos', 'tabla', '¿Qué dejarías hacer a tu asistente?', 'Se puede cambiar más adelante. Si dudas, deja «Que me pregunte».', { e: 1, op: ['Que lo haga solo', 'Que me pregunte', 'Nunca'], filas: ['Leer mis mensajes y correos de trabajo', 'Preparar respuestas sin enviarlas', 'Enviar mensajes a clientes', 'Apuntar o mover citas', 'Preparar facturas', 'Enviar facturas', 'Recordar un pago a un cliente', 'Escribir a mi equipo', 'Cambiar o borrar archivos'] }),
+  T('reglas', 'largo', '¿Qué normas sigues siempre, aunque no estén escritas?', 'Por ejemplo: «Nunca doy cita el mismo día» o «a partir de cierto importe pido señal».', { e: 1 }),
+  T('errores', 'largo', '¿Qué error sería grave en tu trabajo?', 'Lo que nunca debería pasar.', { e: 1 }),
+  T('delicados', 'varias', '¿Tratas información delicada?', 'Marca solo el tipo. No pongas ningún ejemplo real.', { e: 1, op: ['Salud', 'Menores de edad', 'Datos bancarios', 'Asuntos legales', 'Documentos de identidad', 'No', 'No estoy seguro'] })]],
+['Tu asistente', () => [
+  T('nombre_ia', 'corto', '¿Qué nombre le pondrías?', 'Si no se te ocurre, te propondremos alguno.'),
+  T('tono', 'varias', '¿Cómo quieres que te hable?', '', { e: 1, op: ['Cercano', 'Formal', 'Muy breve', 'Con explicaciones', 'Con humor'] }),
+  T('idioma', 'varias', '¿En qué idiomas trabajas?', '', { e: 1, op: ['Castellano', 'Catalán', 'Gallego', 'Euskera', 'Inglés'] }),
+  T('usar', 'varias', '¿Cómo te sería más cómodo usarlo?', '', { e: 1, op: ['Hablándole', 'Escribiendo', 'Desde el móvil', 'Desde el ordenador'] }),
+  T('avisos', 'largo', '¿Cuándo quieres que te avise y cuándo que te deje tranquilo?', 'Por ejemplo: «Un resumen a las 8 y nada a partir de las 19».'),
+  T('ia_antes', 'una', '¿Has usado alguna vez una inteligencia artificial?', 'No pasa nada si no: el asistente se adapta a ti.', { e: 1, op: ['Nunca', 'La he probado alguna vez', 'La uso a menudo'] }),
+  T('miedos', 'largo', '¿Qué te preocupa o qué no te gustaría que pasara?', '', { e: 1 })]],
+['Lo que esperas', () => [
+  T('exito', 'largo', 'Imagina que han pasado tres meses y ha ido muy bien. ¿Qué ha cambiado?', '', { e: 1 }),
+  T('una_cosa', 'largo', 'Si solo pudiera hacer una cosa por ti, ¿cuál sería?', '', { e: 1 }),
+  T('probado', 'largo', '¿Has intentado arreglar esto antes? ¿Qué pasó?'),
+  T('material', 'varias', '¿Qué podrías enseñarnos el día que hablemos?', 'No envíes nada ahora. Con ejemplos sin datos reales es suficiente.', { op: ['Una factura o un presupuesto de ejemplo', 'Lista de precios', 'Mensajes que uso siempre', 'Una hoja de cálculo', 'Mi calendario', 'El logo y los colores', 'Normas o instrucciones escritas'] }),
+  T('falta', 'largo', '¿Hay algo importante que no te hayamos preguntado?', '', { e: 1 })]],
+];
+
+const CLAVE = 'cuestionario-agente-v1', $ = document.getElementById('m');
+let e = { r: {}, en: null, modo: null }, guarda = true;
+try { e = { ...e, ...JSON.parse(localStorage.getItem(CLAVE) || '{}') }; } catch { guarda = false; }
+const guardar = () => { try { localStorage.setItem(CLAVE, JSON.stringify(e)); } catch { guarda = false; } };
+// Una respuesta: { v: [opciones], o: 'texto libre', f: { fila: opción } }
+function marcadas(r, id) { const x = r[id] ?? {}; return [...(x.v ?? []), ...(x.o ?? '').split(/[\n,;]+/).map(s => s.trim()).filter(Boolean)].filter((v, i, l) => l.indexOf(v) === i); }
+const hay = x => !!(x && (x.v?.length || x.o?.trim() || Object.keys(x.f ?? {}).length));
+const todas = () => SECCIONES.flatMap(([s, f]) => f(e.r).map(q => ({ ...q, s })));
+const lista = () => todas().filter(q => e.modo === 'todo' || q.e);
+
+function n(tag, attrs = {}, ...hijos) {
+  const x = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) k.startsWith('on') ? x.addEventListener(k.slice(2), v) : v === true ? x.setAttribute(k, '') : v !== false && v != null && x.setAttribute(k, v);
+  x.append(...hijos.filter(h => h != null)); return x;
+}
+const boton = (t, f, p) => n('button', { type: 'button', class: p ? 'p' : '', onclick: f }, t);
+const ir = en => { e.en = en; guardar(); try { history.pushState({ en }, ''); } catch {} pintar(); };
+// El botón «atrás» del móvil vuelve a la pregunta anterior en vez de cerrar el cuestionario
+addEventListener('popstate', ev => { e.en = ev.state?.en ?? null; guardar(); pintar(); });
+function poner(...x) { $.replaceChildren(...x.filter(Boolean)); scrollTo(0, 0); $.querySelector('h1')?.focus(); }
+const titulo = t => n('h1', { tabindex: '-1', id: 'q' }, t);
+const p = (t, c = 'ayuda') => n('p', { class: c }, t);
+
+function pintar() {
+  if (!e.modo || !e.en) return inicio();
+  if (e.en === 'fin') return fin();
+  const l = lista(), i = Math.max(0, l.findIndex(q => q.id === e.en)), q = l[i], r = e.r[q.id] ??= {};
+  const secs = [...new Set(l.map(x => x.s))];
+  const salto = n('select', { 'aria-label': 'Ir a un apartado', onchange: ev => ir(l.find(x => x.s === ev.target.value).id) }, ...secs.map(s => n('option', { value: s, selected: s === q.s }, s)));
+  const seguir = () => { const m = lista(), j = m.findIndex(x => x.id === q.id); ir(m[j + 1]?.id ?? 'fin'); };
+  poner(n('header', {}, salto, n('span', {}, `Pregunta ${i + 1} de ${l.length}`)), n('progress', { max: l.length, value: i, 'aria-label': 'Avance' }),
+    titulo(q.q), q.ayuda && p(q.ayuda), ...campo(q, r, seguir), !guarda && p('Este navegador no guarda lo que escribes: no cierres la página hasta descargar tus respuestas.', 'aviso'),
+    n('div', { class: 'pie' }, boton('Atrás', () => ir(i ? l[i - 1].id : null)), boton('Terminar por ahora', () => ir('fin')), boton('Siguiente', seguir, 1)),
+    p('Si no lo sabes o no va contigo, déjalo en blanco y sigue.'));
+}
+function campo(q, r, seguir) {
+  const libre = (tag, extra = {}) => { const x = n(tag, { 'aria-labelledby': 'q', ...extra, oninput: ev => { r.o = ev.target.value; guardar(); } }); x.value = r.o ?? ''; return x; };
+  if (q.tipo === 'largo') return [libre('textarea')];
+  if (q.tipo === 'corto') return [libre('input', { type: 'text', onkeydown: ev => { if (ev.key === 'Enter' && !ev.isComposing) seguir(); } })];
+  if (q.tipo === 'tabla') return q.filas.map(f => {
+    const s = n('select', { 'aria-label': f, onchange: ev => { r.f ??= {}; if (ev.target.value) r.f[f] = ev.target.value; else delete r.f[f]; guardar(); } }, n('option', { value: '' }, 'Elige una opción'), ...q.op.map(o => n('option', { value: o, selected: r.f?.[f] === o }, o)));
+    return n('div', { class: 'fila' }, n('span', {}, f), s);
+  });
+  const una = q.tipo === 'una', ops = n('div', { class: 'ops', role: una ? 'radiogroup' : 'group', 'aria-labelledby': 'q' }, ...q.op.map(o => n('label', {}, n('input', { type: una ? 'radio' : 'checkbox', name: 'op', checked: r.v?.includes(o) ?? false, onchange: ev => { r.v = una ? [o] : q.op.filter(x => x === o ? ev.target.checked : r.v?.includes(x)); guardar(); } }), o)));
+  return una || q.sinOtro ? [ops] : [ops, libre('input', { type: 'text', 'aria-labelledby': null, 'aria-label': 'Otras', placeholder: 'Otras, separadas por comas' })];
+}
+function inicio() {
+  const a = Object.values(e.r).some(hay), empezar = modo => () => { e.modo = modo; ir(lista()[0].id); };
+  poner(titulo('Cuéntanos cómo trabajas'), p('Con tus respuestas prepararemos un asistente hecho a tu medida. No necesitas saber nada de tecnología y no hay respuestas malas.'),
+    n('ul', {}, ...['Contesta con tus palabras y en el idioma que quieras, como en un mensaje de voz.', 'Si te cansa escribir, dicta: en Windows, pulsa la tecla Windows y la H; en Mac o en el móvil, usa el micrófono del teclado.', 'Puedes parar y seguir luego en este mismo móvil u ordenador. Mejor en pocos días y sin usar el modo incógnito.', 'No pongas contraseñas ni datos de clientes: ni nombres, ni teléfonos, ni salud.', 'Esta página no envía nada por su cuenta. Al final decides tú si nos mandas tus respuestas.'].map(t => n('li', {}, t))),
+    n('div', { class: 'pie' }, ...(a ? [boton('Empezar de cero', () => { if (vacia.hidden) vacia.hidden = false; }), boton('Seguir donde lo dejé', () => { e.modo ??= 'corto'; ir(lista().find(q => !hay(e.r[q.id]))?.id ?? 'fin'); }, 1)] : [boton('Contestar todas', empezar('todo')), boton('Empezar por lo imprescindible', empezar('corto'), 1)])));
+  const vacia = n('p', { class: 'aviso', hidden: true }, 'Se borrarán todas tus respuestas. ', boton('Sí, borrarlas', () => { e = { r: {}, en: null, modo: null }; guardar(); pintar(); }));
+  $.append(vacia);
+}
+
+const textoDe = (q, x) => q.tipo === 'tabla' ? Object.entries(x.f ?? {}).map(([f, o]) => `- ${f}: ${o}`).join('\n') : [(x.v ?? []).map(v => `- ${v}`).join('\n'), x.o?.trim() && (q.op ? `- Otras: ${x.o.trim()}` : x.o.trim())].filter(Boolean).join('\n');
+function documento() {
+  const l = todas(), out = [`# Cuestionario: ${e.r.negocio?.o?.trim() || 'sin nombre'}`, `Fecha: ${new Date().toLocaleDateString('es-ES')}. Respuestas literales de la persona.`];
+  for (const [s] of SECCIONES) { const c = l.filter(q => q.s === s && hay(e.r[q.id])); if (c.length) out.push(`## ${s}`, ...c.map(q => `### ${q.q}\n${textoDe(q, e.r[q.id])}`)); }
+  const f = l.filter(q => !hay(e.r[q.id]));
+  if (f.length) out.push('## Sin contestar (guion para la entrevista)', f.map(q => `- ${q.e ? '[Imprescindible] ' : ''}${q.q}`).join('\n'));
+  return out.join('\n\n') + '\n';
+}
+// Solo avisa de lo que se reconoce por su forma; los nombres no los puede detectar
+const DATOS = [/[^\s@]+@[^\s@]+\.[a-z]{2,}/i, /\b[A-Z]{2}\d{2}(?:[ -]?[\dA-Z]{4}){3,}/i, /\b(?:\d{8}|[XYZ]\d{7})[ -]?[A-Z]\b/i, /(?:\+?\d[ .-]?){9,}/, /contraseña\s*(?:es|:)/i];
+function fin() {
+  const l = todas(), faltan = l.filter(q => !hay(e.r[q.id])), sospechosas = l.filter(q => hay(e.r[q.id]) && DATOS.some(d => d.test(textoDe(q, e.r[q.id]))));
+  const nombre = `Respuestas ${(e.r.negocio?.o || 'cuestionario').replace(/[<>:"/\\|?*]/g, '').trim()}.txt`, archivo = new File(['\ufeff' + documento()], nombre, { type: 'text/plain' });
+  const estado = n('p', { class: 'ayuda', role: 'status' }), decir = t => { estado.textContent = t; };
+  const descargar = () => { const a = n('a', { href: URL.createObjectURL(archivo), download: nombre }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); decir('Descargado. Búscalo en tus descargas.'); };
+  const copiar = () => (navigator.clipboard?.writeText(documento()) ?? Promise.reject()).then(() => decir('Copiado. Pégalo en un mensaje y envíalo.'), () => decir('No se ha podido copiar. Prueba a descargarlo.'));
+  const comparte = navigator.canShare?.({ files: [archivo] }) ?? false;
+  const compartir = () => navigator.share({ files: [archivo] }).then(() => decir('Listo. Comprueba que se ha enviado.'), x => { if (x.name !== 'AbortError') decir('No se ha podido compartir. Prueba a copiar o descargar las respuestas.'); });
+  poner(titulo('Gracias. Esto ya nos ayuda mucho'), p(`Has contestado ${l.length - faltan.length} de ${l.length} preguntas. Lo que falte lo hablamos en persona.`),
+    ...(sospechosas.length ? [p('Revisa estas respuestas: parece que hay un teléfono, un correo, una cuenta o una contraseña.', 'aviso'), n('div', { class: 'ops' }, ...sospechosas.map(q => boton(q.q, () => ir(q.id))))] : []),
+    p('Antes de enviarlo, comprueba que no haya nombres de clientes.'),
+    n('div', { class: 'pie' }, boton('Atrás', () => ir(lista().at(-1).id)), faltan.length ? boton('Contestar las que faltan', () => { e.modo = 'todo'; ir(faltan[0].id); }) : null, boton('Copiar respuestas', copiar), comparte ? boton('Descargar', descargar) : null, comparte ? boton('Enviar mis respuestas', compartir, 1) : boton('Descargar mis respuestas', descargar, 1)), estado);
+}
+pintar();
+</script>
+</body>
+</html>
